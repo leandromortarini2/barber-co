@@ -3,7 +3,14 @@ const API = import.meta.env.VITE_SIGO_API_URL;
 const NEGOCIO = Number(import.meta.env.VITE_SIGO_NEGOCIO_ID);
 
 export interface Sucursal { id_sucursal: number; nombre: string; direccion: string | null }
-export interface Servicio { id_servicio: number; nombre: string; duracion_minutos: number; precio: number | null }
+export interface Servicio {
+  id_servicio: number;
+  nombre: string;
+  duracion_minutos: number;
+  precio: number | null;
+  descripcion: string | null;
+  imagen_url: string | null;
+}
 export interface Horario { hora_inicio: string; hora_fin: string; disponible: boolean }
 export interface Reserva {
   id_sucursal: number;
