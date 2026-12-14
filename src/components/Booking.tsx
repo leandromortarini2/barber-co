@@ -3,8 +3,8 @@ import { CheckCircle2 } from "lucide-react";
 import SectionTitle from "./SectionTitle";
 import Reveal from "./Reveal";
 import {
-  formatearPrecio, getHorarios, getServicios, getSucursales, reservar,
-  type Horario, type Servicio, type Sucursal,
+  ELEGIR_SERVICIO, formatearPrecio, getHorarios, getServicios, getSucursales, reservar,
+  type Horario, type Servicio, type ServicioElegido, type Sucursal,
 } from "../lib/sigo";
 
 const input =
@@ -31,6 +31,18 @@ export default function Booking() {
   const [enviando, setEnviando] = useState(false);
   const [numeroCliente, setNumeroCliente] = useState("");
   const [recarga, setRecarga] = useState(0);
+  const [pedido, setPedido] = useState(0);
+
+  useEffect(() => {
+    const elegir = (e: Event) => {
+      const { idSucursal, idServicio } = (e as CustomEvent<ServicioElegido>).detail;
+      setNumeroCliente("");
+      setIdSucursal(idSucursal);
+      setPedido(idServicio);
+    };
+    window.addEventListener(ELEGIR_SERVICIO, elegir);
+    return () => window.removeEventListener(ELEGIR_SERVICIO, elegir);
+  }, []);
 
   useEffect(() => {
     getSucursales()
@@ -56,6 +68,13 @@ export default function Booking() {
       .catch((e: Error) => vigente && setError(e.message));
     return () => { vigente = false; };
   }, [idSucursal]);
+
+  // Se aplica recién cuando la lista de esa sucursal ya está cargada.
+  useEffect(() => {
+    if (!pedido || !servicios.some((s) => s.id_servicio === pedido)) return;
+    setIdServicio(pedido);
+    setPedido(0);
+  }, [pedido, servicios]);
 
   useEffect(() => {
     setHorarios(null);
@@ -122,7 +141,7 @@ export default function Booking() {
               {sucursales.length > 1 && (
                 <label className="block text-sm font-medium">
                   Sucursal
-                  <select className={`${input} mt-1`} value={idSucursal} onChange={(e) => setIdSucursal(Number(e.target.value))}>
+                  <select className={`${input} select-flecha mt-1`} value={idSucursal} onChange={(e) => setIdSucursal(Number(e.target.value))}>
                     {sucursales.map((s) => (
                       <option key={s.id_sucursal} value={s.id_sucursal}>{s.nombre}</option>
                     ))}
@@ -132,7 +151,7 @@ export default function Booking() {
               {servicios.length > 0 && (
                 <label className="block text-sm font-medium">
                   Servicio
-                  <select className={`${input} mt-1`} value={idServicio} onChange={(e) => setIdServicio(Number(e.target.value))}>
+                  <select className={`${input} select-flecha mt-1`} value={idServicio} onChange={(e) => setIdServicio(Number(e.target.value))}>
                     {servicios.map((s) => (
                       <option key={s.id_servicio} value={s.id_servicio}>
                         {s.nombre} · {s.duracion_minutos} min{s.precio ? ` · ${formatearPrecio(s.precio)}` : ""}

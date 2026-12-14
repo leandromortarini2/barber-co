@@ -50,5 +50,9 @@ export const reservar = (reserva: Reserva) =>
     body: JSON.stringify(reserva),
   });
 
+/** Avisa a la reserva qué servicio se tocó en la lista. */
+export const ELEGIR_SERVICIO = "elegir-servicio";
+export interface ServicioElegido { idSucursal: number; idServicio: number }
+
 export const formatearPrecio = (precio: number) =>
   new Intl.NumberFormat("es-AR", { style: "currency", currency: "ARS", maximumFractionDigits: 2, minimumFractionDigits: 0 }).format(precio);

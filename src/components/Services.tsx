@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Scissors, Sparkles, Layers, Crown } from "lucide-react";
 import SectionTitle from "./SectionTitle";
 import Reveal from "./Reveal";
-import { formatearPrecio, getServicios, getSucursales } from "../lib/sigo";
+import { ELEGIR_SERVICIO, formatearPrecio, getServicios, getSucursales, type ServicioElegido } from "../lib/sigo";
 
 const ICONOS = [Scissors, Sparkles, Layers, Crown];
 
@@ -12,6 +12,7 @@ interface Tarjeta {
   desc: string | null;
   price: string | null;
   img?: string | null;
+  elegido?: ServicioElegido;
 }
 
 // Respaldo por si SIGO no responde o todavía no hay servicios cargados.
@@ -28,8 +29,11 @@ export default function Services() {
   // Los mismos servicios que ofrece la reserva: los de la primera sucursal.
   useEffect(() => {
     getSucursales()
-      .then((sucursales) => (sucursales[0] ? getServicios(sucursales[0].id_sucursal) : []))
-      .then((lista) => {
+      .then(async (sucursales) => {
+        const idSucursal = sucursales[0]?.id_sucursal ?? 0;
+        return { idSucursal, lista: idSucursal ? await getServicios(idSucursal) : [] };
+      })
+      .then(({ idSucursal, lista }) => {
         if (lista.length === 0) return;
         setServices(
           lista.map((s, i) => ({
@@ -38,6 +42,7 @@ export default function Services() {
             desc: s.descripcion,
             price: s.precio ? formatearPrecio(s.precio) : null,
             img: s.imagen_url,
+            elegido: { idSucursal, idServicio: s.id_servicio },
           })),
         );
       })
@@ -51,7 +56,13 @@ export default function Services() {
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {services.map((s, i) => (
             <Reveal key={s.name} delay={i * 0.1}>
-              <div className="group h-full rounded-2xl border border-black/5 bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:border-gold hover:shadow-xl">
+              <a
+                href="#reservar"
+                onClick={() => {
+                  if (s.elegido) window.dispatchEvent(new CustomEvent(ELEGIR_SERVICIO, { detail: s.elegido }));
+                }}
+                aria-label={`Reservar turno: ${s.name}`}
+                className="group block h-full rounded-2xl border border-black/5 bg-white p-7 shadow-sm transition hover:-translate-y-1 hover:border-gold hover:shadow-xl">
                 {s.img ? (
                   <img src={s.img} alt={s.name} loading="lazy" className="aspect-[4/3] w-full rounded-xl object-cover" />
                 ) : (
@@ -62,7 +73,7 @@ export default function Services() {
                 <h3 className="mt-5 font-serif text-xl font-bold">{s.name}</h3>
                 {s.desc && <p className="mt-2 text-sm leading-relaxed text-black/60">{s.desc}</p>}
                 {s.price && <p className="mt-5 text-2xl font-semibold text-gold">{s.price}</p>}
-              </div>
+              </a>
             </Reveal>
           ))}
         </div>
